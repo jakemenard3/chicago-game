@@ -17,7 +17,7 @@ return {
 	CornWidth = 300,
 	RoundR = 120,
 	StudsPerMile = 40,
-	Names = { ew = "KERNEL EXPY", ns = "TASSEL EXPY", diag = "HUSK TOLLWAY", ring = "COB LOOP TOLLWAY", lake = "LAKEFRONT DRIVE" },
+	Names = { ew = "EISENSHOWER EXPY", ns = "DAN CRYIN' EXPY", diag = "STEVENSDAUGHTER TOLLWAY", ring = "TRY-STATE TOLLWAY", lake = "LAKE SURE DRIVE" },
 	-- wagon
 	MaxSpeed = 110,
 	Accel = 38,

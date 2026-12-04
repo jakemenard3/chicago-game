@@ -98,11 +98,27 @@ end
 
 -- ---------- driving ----------
 local v, lastBump, lastPlace = 0, 0, ""
+local lastDriven = nil
+local function setJump(on)
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, on)
+	end
+end
 torP.Visible = false
 RunService.Heartbeat:Connect(function(dt)
 	local car, driving = myCar()
 	top.Visible = car ~= nil
 	if not car then
+		if lastDriven then
+			local ch = lastDriven.PrimaryPart
+			local d, t = ch and ch:FindFirstChild("Drive"), ch and ch:FindFirstChild("Turn")
+			if d and t then
+				d.PlaneVelocity, t.AngularVelocity = Vector2.zero, Vector3.zero
+			end
+			lastDriven, v = nil, 0
+			setJump(true)
+		end
 		oob.Visible = false
 		cc.TintColor, cc.Brightness = Color3.new(1, 1, 1), 0
 		return
@@ -124,8 +140,13 @@ RunService.Heartbeat:Connect(function(dt)
 		flashText(banner, head, 2.2)
 	end
 	local out = kind == "oob"
+	local storm = car:GetAttribute("StormDist")
 	oob.Visible = out
-	torP.Visible = out
+	torP.Visible = out or (storm ~= nil and storm < 900)
+	if storm and storm < 900 and not out then
+		torL.Text = string.format("TORNADO %d FT AWAY", storm)
+		torP.BackgroundColor3 = (storm < 300 and os.clock() % 0.5 < 0.25) and RED or INK
+	end
 	if out then
 		local lake = Map.inLake(map, chassis.Position)
 		oob.Text = string.format("%s - %s IN %.1f", lake and "DEEP WATER" or "OUT OF BOUNDS", lake and "WATERSPOUT" or "TORNADO", math.max(0, cfg.OobTime - oobT))
@@ -135,8 +156,19 @@ RunService.Heartbeat:Connect(function(dt)
 	cc.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(150, 165, 110), danger)
 	cc.Brightness = -0.18 * danger
 	if not driving or state ~= "ready" then
+		if lastDriven then -- got out: stop the wagon we were driving and allow jumping again
+			local ch = lastDriven.PrimaryPart
+			local d, t = ch and ch:FindFirstChild("Drive"), ch and ch:FindFirstChild("Turn")
+			if d and t then
+				d.PlaneVelocity, t.AngularVelocity = Vector2.zero, Vector3.zero
+			end
+			lastDriven, v = nil, 0
+			setJump(true)
+		end
 		return
 	end
+	lastDriven = car
+	setJump(math.abs(v) < 10) -- Space only lets you out when the wagon is nearly stopped
 	local seat = car:FindFirstChild("DriveSeat")
 	local drive, turn = chassis:FindFirstChild("Drive"), chassis:FindFirstChild("Turn")
 	if not seat or not drive or not turn then
@@ -202,9 +234,22 @@ remotes.Fx.OnClientEvent:Connect(function(kind, a, b)
 	elseif kind == "end" then
 		endF.Visible = true
 		endH.Text, endH.TextColor3 = "BLOWN AWAY", RED
-		endP.Text = (a == "lake") and "You drove past the buoys. The lake spawned a waterspout." or "You left the map. The game spawned a tornado."
+		endP.Text = (a == "lake") and "You drove past the buoys. The lake spawned a waterspout."
+			or (a == "tornado") and "A tornado found you in the corn."
+			or "You left the map. The game spawned a tornado."
 		task.delay(5, function()
 			endF.Visible = false
 		end)
 	end
 end)
+
+-- minimap (optional module)
+local mmod = script.Parent:FindFirstChild("Minimap")
+if mmod then
+	local ok, err = pcall(function()
+		require(mmod).start(map, cfg, Map)
+	end)
+	if not ok then
+		warn("[ETC] Minimap failed: " .. tostring(err))
+	end
+end

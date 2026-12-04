@@ -46,7 +46,58 @@ local world = Instance.new("Folder")
 world.Name, world.Parent = "World", workspace
 local carFolder = Instance.new("Folder")
 carFolder.Name, carFolder.Parent = "Wagons", workspace
-local gasSpots, props = WorldKit.buildWorld(map, world)
+-- optional builders written as separate modules; a missing or broken one never stops the game
+local function mod(folder, name)
+	local f = folder and folder:FindFirstChild(name)
+	if not f then
+		return nil
+	end
+	local ok, m = pcall(require, f)
+	if not ok then
+		warn("[ETC] " .. name .. " failed to load: " .. tostring(m))
+		return nil
+	end
+	return m
+end
+local Gen = script.Parent:FindFirstChild("Gen")
+local G = {}
+for _, n in { "Downtown", "Landmarks", "Suburbs", "Corn", "FarmStops", "Lake" } do
+	G[n] = mod(Gen, n)
+end
+local runs = {} -- [wagon] = { owner, oob, ended, honkAt, tollAt }
+local blowAway
+local ctx = { map = map, cfg = cfg, Map = Map, WorldKit = WorldKit, parent = world, fx = fxEv }
+ctx.blowAway = function(car, cause)
+	local run = runs[car]
+	if run and not run.ended then
+		blowAway(car, run, cause)
+	end
+end
+local gasSpots, props = WorldKit.buildWorld(map, world, { skipSkyline = G.Downtown ~= nil, skipCorn = G.Corn ~= nil })
+local function call(name, method)
+	local m = G[name]
+	if m and m[method] then
+		local t0 = os.clock()
+		local ok, res = pcall(m[method], ctx)
+		if not ok then
+			warn("[ETC] " .. name .. "." .. method .. " failed: " .. tostring(res))
+			return nil
+		end
+		print(string.format("[ETC] %s.%s ok in %.1fs", name, method, os.clock() - t0))
+		return res
+	end
+	return nil
+end
+if G.FarmStops and G.FarmStops.cleared then
+	local ok, list = pcall(G.FarmStops.cleared, map, cfg, Map)
+	ctx.cleared = ok and list or nil
+end
+call("Corn", "build")
+call("Downtown", "build")
+call("Landmarks", "build")
+call("Suburbs", "build")
+call("FarmStops", "build")
+call("Lake", "build")
 workspace:SetAttribute("WorldReady", true)
 
 -- gas cans come back after a while
@@ -81,8 +132,6 @@ local function buildTornado()
 	return m
 end
 
-local runs = {} -- [wagon] = { owner, oob, ended, honkAt, tollAt }
-
 local function occupants(car)
 	local list = {}
 	for _, d in car:GetChildren() do
@@ -92,6 +141,8 @@ local function occupants(car)
 	end
 	return list
 end
+
+local HAS_ECONOMY = script.Parent:FindFirstChild("Economy") ~= nil
 
 local function removeWagon(car)
 	local run = runs[car]
@@ -120,6 +171,19 @@ local function spawnWagon(player)
 	car.Parent = carFolder
 	runs[car] = { owner = player, oob = 0 }
 	local chassis = car.PrimaryPart
+	-- nobody driving: the server takes the wagon back so it brakes to a stop instead of rolling on
+	local seat = car:FindFirstChild("DriveSeat")
+	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+		local run = runs[car]
+		if not run or run.ended or not chassis.Parent then
+			return
+		end
+		local occ = seat.Occupant
+		local pl = occ and Players:GetPlayerFromCharacter(occ.Parent)
+		pcall(function()
+			chassis:SetNetworkOwner(pl)
+		end)
+	end)
 	chassis.Touched:Connect(function(hit)
 		local run = runs[car]
 		if not run or run.ended then
@@ -129,7 +193,7 @@ local function spawnWagon(player)
 			hit.Parent:Destroy()
 			car:SetAttribute("Fuel", math.min(100, car:GetAttribute("Fuel") + cfg.CanFuel))
 			fxEv:FireAllClients("pop", car, "+GAS")
-		elseif CollectionService:HasTag(hit, "Toll") and (run.tollAt or 0) < os.clock() - 4 then
+		elseif not HAS_ECONOMY and CollectionService:HasTag(hit, "Toll") and (run.tollAt or 0) < os.clock() - 4 then
 			run.tollAt = os.clock()
 			fxEv:FireAllClients("pop", car, "TOLL: FREE TODAY")
 		elseif CollectionService:HasTag(hit, "Bump") and not hit:GetAttribute("Hit") then
@@ -176,13 +240,15 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 end)
 
-local function blowAway(car, run, cause)
+function blowAway(car, run, cause)
 	run.ended = true
 	car:SetAttribute("State", cause)
 	local chassis = car.PrimaryPart
-	run.tornado = buildTornado()
-	run.tornado:PivotTo(CFrame.new(chassis.Position.X, 0, chassis.Position.Z))
-	run.tornado.Parent = workspace
+	if cause ~= "tornado" then -- a roaming storm brings its own funnel
+		run.tornado = buildTornado()
+		run.tornado:PivotTo(CFrame.new(chassis.Position.X, 0, chassis.Position.Z))
+		run.tornado.Parent = workspace
+	end
 	for _, hum in occupants(car) do
 		local pl = Players:GetPlayerFromCharacter(hum.Parent)
 		if pl then
@@ -255,3 +321,16 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 	end
 end)
+
+-- systems (each optional)
+for _, n in { "Traffic", "Civilians", "Storms", "Economy" } do
+	local m = mod(script.Parent, n)
+	if m and m.start then
+		local ok, err = pcall(m.start, ctx)
+		if ok then
+			print("[ETC] " .. n .. " started")
+		else
+			warn("[ETC] " .. n .. ".start failed: " .. tostring(err))
+		end
+	end
+end

@@ -215,7 +215,8 @@ function W.toll(t, parent)
 	CollectionService:AddTag(sensor, "Toll")
 end
 
-function W.buildWorld(map, parent)
+function W.buildWorld(map, parent, opts)
+	opts = opts or {}
 	local cfg = map.cfg
 	local E = cfg.Edge
 	local ground = Instance.new("Model")
@@ -286,13 +287,13 @@ function W.buildWorld(map, parent)
 	for _, t in map.tolls do
 		W.toll(t, roads)
 	end
-	-- downtown block masses: always loaded so the skyline shows from the highways
+	-- downtown block masses: always loaded so the skyline shows from the highways (skipped when Gen.Downtown builds it)
 	local sky = Instance.new("Model")
 	sky.Name, sky.ModelStreamingMode = "Skyline", Enum.ModelStreamingMode.Persistent
 	local rng = Random.new(cfg.Seed + 7)
 	local cols = { Color3.fromRGB(112, 124, 142), Color3.fromRGB(146, 128, 112), Color3.fromRGB(98, 116, 132), Color3.fromRGB(150, 150, 160), Color3.fromRGB(170, 178, 190) }
 	local step = cfg.CoreStep
-	for bx = -cfg.CoreHalf + step / 2, cfg.CoreHalf, step do
+	for bx = -cfg.CoreHalf + step / 2, opts.skipSkyline and -cfg.CoreHalf or cfg.CoreHalf, step do
 		for bz = -cfg.CoreHalf + step / 2, cfg.CoreHalf, step do
 			local d = math.max(math.abs(bx), math.abs(bz))
 			if rng:NextNumber() < 0.12 then
@@ -314,7 +315,7 @@ function W.buildWorld(map, parent)
 	local corn = Instance.new("Model")
 	corn.Name, corn.Parent = "Corn", parent
 	local off = cfg.HighwayHalf + cfg.Shoulder
-	for _, h in map.rural do
+	for _, h in (opts.skipCorn and {} or map.rural) do
 		local n = math.ceil(h.len / 2000)
 		local pl = h.len / n
 		for k = 0, n - 1 do
