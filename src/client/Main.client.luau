@@ -7,8 +7,8 @@ local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 
 local cfg = require(RS.Shared.Config.Game)
-local Rules = require(RS.Shared.RoadRules)
-local route = Rules.build(cfg)
+local Map = require(RS.Shared.MapRules)
+local map = Map.build(cfg)
 local player = Players.LocalPlayer
 local remotes = RS:WaitForChild("Remotes")
 
@@ -49,12 +49,12 @@ gasBack.Parent = gasP
 local gasBar = Instance.new("Frame")
 gasBar.Size, gasBar.BackgroundColor3, gasBar.BorderSizePixel = UDim2.fromScale(1, 1), GOLD, 0
 gasBar.Parent = gasBack
-local miP = pill(UDim2.new(1, 0, 0, 0), UDim2.new(0, 170, 0, 36), Vector2.new(1, 0))
+local miP = pill(UDim2.new(1, 0, 0, 0), UDim2.new(0, 262, 0, 36), Vector2.new(1, 0))
 miP.Parent = top
-local miL = label({ Text = "300 MI TO CITY", Size = UDim2.new(1, -16, 1, -8), Position = UDim2.new(0, 8, 0, 4) }, miP)
+local miL = label({ Text = "DOWNTOWN", Size = UDim2.new(1, -16, 1, -8), Position = UDim2.new(0, 8, 0, 4) }, miP)
 local torP = pill(UDim2.new(0.5, 0, 0, 44), UDim2.new(0, 250, 0, 34), Vector2.new(0.5, 0))
 torP.Parent = top
-local torL = label({ Text = "TORNADO 5.0s BEHIND", Size = UDim2.new(1, -16, 1, -8), Position = UDim2.new(0, 8, 0, 4) }, torP)
+local torL = label({ Text = "TORNADO INCOMING", Size = UDim2.new(1, -16, 1, -8), Position = UDim2.new(0, 8, 0, 4) }, torP)
 local banner = label({ Text = "", Size = UDim2.new(0.9, 0, 0, 54), Position = UDim2.new(0.5, 0, 0, 104), AnchorPoint = Vector2.new(0.5, 0), TextStrokeTransparency = 0, TextTransparency = 1 }, gui)
 banner.TextStrokeColor3 = Color3.new(0, 0, 0)
 local oob = label({ Text = "OUT OF BOUNDS - TURN BACK", Size = UDim2.new(1, 0, 0, 70), Position = UDim2.new(0, 0, 0.36, 0), BackgroundTransparency = 0.1, BackgroundColor3 = RED, Visible = false, TextStrokeTransparency = 0 }, gui)
@@ -97,7 +97,8 @@ local function myCar()
 end
 
 -- ---------- driving ----------
-local v, lastBump, bannerI = 0, 0, 1
+local v, lastBump, lastPlace = 0, 0, ""
+torP.Visible = false
 RunService.Heartbeat:Connect(function(dt)
 	local car, driving = myCar()
 	top.Visible = car ~= nil
@@ -107,25 +108,33 @@ RunService.Heartbeat:Connect(function(dt)
 		return
 	end
 	local chassis = car.PrimaryPart
-	local fuel, gap, miles, state = car:GetAttribute("Fuel") or 0, car:GetAttribute("Gap") or 5, car:GetAttribute("Miles") or 300, car:GetAttribute("State")
-	-- HUD
+	if not chassis then
+		return
+	end
+	local fuel, state, oobT = car:GetAttribute("Fuel") or 0, car:GetAttribute("State"), car:GetAttribute("Oob") or 0
+	local factor, kind = Map.surface(map, chassis.Position)
+	local place = Map.place(map, chassis.Position)
 	gasBar.Size = UDim2.fromScale(fuel / 100, 1)
 	gasBar.BackgroundColor3 = fuel < 25 and RED or GOLD
 	gasP.BackgroundColor3 = (fuel < 25 and os.clock() % 0.6 < 0.3) and RED or INK
-	miL.Text = string.format("%d MI TO CITY", math.ceil(miles))
-	torL.Text = state == "ready" and "DRIVE TO START" or string.format("TORNADO %.1fs BEHIND", math.max(0, gap))
-	torP.BackgroundColor3 = (gap < 2.5 and state == "run") and RED or INK
-	local danger = state == "run" and math.clamp(1 - gap / 4, 0, 1) or 0
+	miL.Text = place
+	local head = place:match("^(.-)  %d") or place
+	if head ~= lastPlace then
+		lastPlace = head
+		flashText(banner, head, 2.2)
+	end
+	local out = kind == "oob"
+	oob.Visible = out
+	torP.Visible = out
+	if out then
+		local lake = Map.inLake(map, chassis.Position)
+		oob.Text = string.format("%s - %s IN %.1f", lake and "DEEP WATER" or "OUT OF BOUNDS", lake and "WATERSPOUT" or "TORNADO", math.max(0, cfg.OobTime - oobT))
+		torL.Text = "TURN BACK"
+	end
+	local danger = math.clamp(oobT / cfg.OobTime, 0, 1)
 	cc.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(150, 165, 110), danger)
 	cc.Brightness = -0.18 * danger
-	if state == "run" and bannerI <= #cfg.Banners and miles <= cfg.Banners[bannerI][1] then
-		flashText(banner, cfg.Banners[bannerI][2], 3)
-		bannerI += 1
-	end
-	if state == "ready" then
-		bannerI = 1
-	end
-	if not chassis or not driving or (state ~= "run" and state ~= "ready") then
+	if not driving or state ~= "ready" then
 		return
 	end
 	local seat = car:FindFirstChild("DriveSeat")
@@ -133,17 +142,14 @@ RunService.Heartbeat:Connect(function(dt)
 	if not seat or not drive or not turn then
 		return
 	end
-	local _, lat = Rules.project(route, chassis.Position)
 	local throttle, steer = seat.ThrottleFloat, seat.SteerFloat
-	if car:GetAttribute("AutoDrive") then -- dev: hands-free test driving
-		local look = chassis.CFrame.LookVector
-		local _, _, ci = Rules.project(route, chassis.Position)
-		local d = route.dirs[ci]
-		local headErr = look:Cross(d).Y
-		throttle, steer = 1, math.clamp((lat - cfg.RoadHalf / 2) * -0.06 - headErr * 3, -1, 1)
+	if car:GetAttribute("AutoDrive") then -- dev: hands-free straight-line test driving
+		throttle, steer = 1, 0
 	end
-	local inCorn = math.abs(lat) > cfg.CornStart
-	local maxS = (fuel <= 0) and 0 or cfg.MaxSpeed * (inCorn and cfg.CornSpeed or 1)
+	if fuel <= 0 then
+		factor = math.min(factor, cfg.FumesSpeed)
+	end
+	local maxS = cfg.MaxSpeed * factor
 	local target = throttle >= 0 and throttle * maxS or throttle * maxS * cfg.Reverse
 	local bn = car:GetAttribute("BumpN") or 0
 	if bn ~= lastBump then
@@ -153,20 +159,13 @@ RunService.Heartbeat:Connect(function(dt)
 	if v < target then
 		v = math.min(target, v + cfg.Accel * dt)
 	else
-		v = math.max(target, v - ((inCorn or throttle < 0) and cfg.Brake or cfg.Accel * 0.6) * dt)
+		v = math.max(target, v - ((factor < 0.9 or throttle < 0) and cfg.Brake or cfg.Accel * 0.6) * dt)
 	end
 	local look = chassis.CFrame.LookVector
 	local flat = Vector3.new(look.X, 0, look.Z)
 	flat = flat.Magnitude > 0.01 and flat.Unit or Vector3.zAxis
 	drive.PlaneVelocity = Vector2.new(flat.X * v, flat.Z * v)
 	turn.AngularVelocity = Vector3.new(0, -steer * cfg.Turn * math.clamp(v / 45, -1, 1), 0)
-	local ax = math.abs(lat)
-	oob.Visible = ax > cfg.WarnLat
-	if ax > cfg.OobLat then
-		oob.Text = string.format("OUT OF BOUNDS - TORNADO IN %.1f", math.max(0, cfg.OobTime - (car:GetAttribute("Oob") or 0)))
-	else
-		oob.Text = "OUT OF BOUNDS - TURN BACK"
-	end
 end)
 
 -- ---------- honk ----------
@@ -202,16 +201,9 @@ remotes.Fx.OnClientEvent:Connect(function(kind, a, b)
 		end
 	elseif kind == "end" then
 		endF.Visible = true
-		if a == "win" then
-			endH.Text, endH.TextColor3 = "YOU MADE IT", GOLD
-			endP.Text = "Welcome to the main playable area. It is not built yet."
-		else
-			endH.Text, endH.TextColor3 = "BLOWN AWAY", RED
-			endP.Text = (a == "oob") and "You left the map. The game spawned a tornado."
-				or (a == "fuel") and string.format("Out of gas with %d miles to go.", math.ceil(b or 0))
-				or string.format("The tornado caught you %d miles from the city.", math.ceil(b or 0))
-		end
-		task.delay(a == "win" and 7 or 5, function()
+		endH.Text, endH.TextColor3 = "BLOWN AWAY", RED
+		endP.Text = (a == "lake") and "You drove past the buoys. The lake spawned a waterspout." or "You left the map. The game spawned a tornado."
+		task.delay(5, function()
 			endF.Visible = false
 		end)
 	end

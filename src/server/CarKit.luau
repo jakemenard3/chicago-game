@@ -79,8 +79,6 @@ function K.build(cf, owner)
 	m.PrimaryPart = chassis
 	m:SetAttribute("Owner", owner.UserId)
 	m:SetAttribute("Fuel", 100)
-	m:SetAttribute("Gap", 5)
-	m:SetAttribute("Miles", 300)
 	m:SetAttribute("State", "ready")
 	CollectionService:AddTag(m, "Wagon")
 	return m
