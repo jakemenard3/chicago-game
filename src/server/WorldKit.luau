@@ -290,7 +290,7 @@ function W.buildWorld(map, parent)
 	local sky = Instance.new("Model")
 	sky.Name, sky.ModelStreamingMode = "Skyline", Enum.ModelStreamingMode.Persistent
 	local rng = Random.new(cfg.Seed + 7)
-	local cols = { Color3.fromRGB(57, 65, 79), Color3.fromRGB(74, 64, 56), Color3.fromRGB(47, 58, 68), Color3.fromRGB(81, 80, 90), Color3.fromRGB(96, 104, 118) }
+	local cols = { Color3.fromRGB(112, 124, 142), Color3.fromRGB(146, 128, 112), Color3.fromRGB(98, 116, 132), Color3.fromRGB(150, 150, 160), Color3.fromRGB(170, 178, 190) }
 	local step = cfg.CoreStep
 	for bx = -cfg.CoreHalf + step / 2, cfg.CoreHalf, step do
 		for bz = -cfg.CoreHalf + step / 2, cfg.CoreHalf, step do

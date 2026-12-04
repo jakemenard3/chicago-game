@@ -144,20 +144,30 @@ local function spawnWagon(player)
 	return car
 end
 
-Players.PlayerAdded:Connect(function(player)
-	player.CharacterAdded:Connect(function(char)
-		local hum = char:WaitForChild("Humanoid")
-		task.wait(1)
-		if char.Parent then
-			local car = spawnWagon(player)
-			task.wait(0.3)
-			local seat = car:FindFirstChild("DriveSeat")
-			if seat and hum.Health > 0 then
-				seat:Sit(hum)
-			end
+local function onCharacter(player, char)
+	local hum = char:WaitForChild("Humanoid")
+	task.wait(1)
+	if char.Parent then
+		local car = spawnWagon(player)
+		task.wait(0.3)
+		local seat = car:FindFirstChild("DriveSeat")
+		if seat and hum.Health > 0 then
+			seat:Sit(hum)
 		end
+	end
+end
+local function onPlayer(player)
+	player.CharacterAdded:Connect(function(char)
+		onCharacter(player, char)
 	end)
-end)
+	if player.Character then
+		task.spawn(onCharacter, player, player.Character)
+	end
+end
+Players.PlayerAdded:Connect(onPlayer)
+for _, pl in Players:GetPlayers() do -- anyone who joined while the map was building
+	onPlayer(pl)
+end
 Players.PlayerRemoving:Connect(function(player)
 	for car, run in runs do
 		if run.owner == player then
