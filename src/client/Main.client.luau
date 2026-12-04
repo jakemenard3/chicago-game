@@ -153,7 +153,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if v < target then
 		v = math.min(target, v + cfg.Accel * dt)
 	else
-		v = math.max(target, v - ((inCorn or throttle < 0 or (throttle == 0 and fuel > 0 and false)) and cfg.Brake or cfg.Accel * 0.6) * dt)
+		v = math.max(target, v - ((inCorn or throttle < 0) and cfg.Brake or cfg.Accel * 0.6) * dt)
 	end
 	local look = chassis.CFrame.LookVector
 	local flat = Vector3.new(look.X, 0, look.Z)
