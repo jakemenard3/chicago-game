@@ -6,10 +6,9 @@ Desktop:
 - K2: Game Settings > Security > Enable Studio Access to API Services.
 - K3: Play the highway slice (Play in Studio; you start in the wagon). Judge: driving feel, speed, the corn look, the tornado.
 Chat:
-- Q1: How much crime/violence do you want? (lead recommends none against pedestrians)
-- Q2: First city district to build: downtown core, a neighbourhood, or the highway interchange at the city edge?
-- Q3: Say "publish after each batch" if you want phone builds.
-Next free codes: K4, Q4.
+- SK-1: world map sketch (core, suburbs, ring highway, spokes, corn, lake, hazard edge): SK P or SK F plus the change.
+- Q4: approve the seven interaction layers, or change them.
+Next free codes: K4, Q5.
 
 ## State
 Branch `build`. First slice synced to Studio as `a4b9fe2-test`.
