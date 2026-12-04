@@ -10,13 +10,20 @@
 - D-6 (Jake, 2026-12-04 17:29): "No Live AI Dialogue, but if we work on the assumption of layered game interactions. Each layer exponentially creates more scenarios and interactions and ways to play the game."
 - D-7 (Jake, 2026-12-04 17:29): publish to phone: "not yet."
 
+- D-8 (Jake, 2026-12-04 17:34): map sketch SK-1 approved ("Rest is SKP"): "Lake East and slightly traversable too. Yes 3 highways with interhchanges as well. Some will act as tollways to each other."
+- D-9 (Jake, 2026-12-04 17:34): "Interaction layers look good." The seven layers: places, vehicles, people, reactions, jobs, memory, world events.
+
 ## Decided by the lead (Jake can overrule)
 - L-1: Out of bounds = hazard stripes on the ground past the corn; stay there 2 s and a tornado spawns on you (from the meme that started the project).
 - L-2: Wagon is an arcade slider (LinearVelocity + AngularVelocity), not a suspension car: stable on phones, cheap, physics comedy comes from what it hits.
-- L-3: Road is generated in chunks from a seed (`RoadRules`), streamed around players.
+- L-3: The map is a fixed road network in `MapRules` (segments + roundabouts), built once at server start; the seeded chunk road is gone.
+- L-4: Interchanges are flat roundabouts for now (the slider wagon has not been tried on ramps). Bridges and ramps are a later step.
+- L-5: Tollways: the ring (Cob Loop Tollway) and the diagonal (Husk Tollway) carry toll gantries; Kernel Expy (east-west) and Tassel Expy (north-south) are free. Tolls show "FREE TODAY" until money exists.
+- L-6: Lake: drivable shallows and a pier out to the buoy line (1,000 studs); past the buoys a waterspout takes you, same rule as the map edge.
+- L-7: The always-behind-you tornado chase is off in the open world. It returns as an event or job (layer 7), not constant pressure. Out of gas = crawl on fumes, never stuck.
+- L-8: Road and place names are the lead's placeholders (corn themed); Jake can rename.
 
 ## Open
-- O-1: the layer list (places, vehicles, people, reactions, jobs, memory, world events) is the lead's proposal; Jake has not approved it.
-- O-2: world map sketch SK-1 sent 2026-12-04; waiting on SK P / SK F.
 - O-3: City size and first district.
-- O-4: The highway slice currently runs corn -> city ("MI TO CITY"). With the city as the hub it should start in the city. Flip when the first district exists.
+- O-4: Corn look (reads as a flat hedge slab). Needs a look pass before Jake judges it.
+- O-5: Minimap / HUD for the open world: needs a sketch first.
