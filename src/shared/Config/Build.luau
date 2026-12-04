@@ -1,0 +1,1 @@
+return { version = "dev", date = "2026-12-04" }
