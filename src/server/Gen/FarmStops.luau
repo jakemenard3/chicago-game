@@ -296,7 +296,7 @@ function M.build(ctx)
 				local dt = 105 + i * 36
 				local d = 26 + ((i == 2) and 4 or 0)
 				local hgt = 30 + i * 4
-				local bin = cyl(215, hgt / 2 + 0.4, dt, hgt, d, col(196, 200, 204), Enum.Material.CorrugatedMetal, true)
+				local bin = cyl(215, hgt / 2 + 0.4, dt, hgt, d, col(196, 200, 204), Enum.Material.Metal, true)
 				bin.Name = "GrainBin"
 				local rd = d + 1
 				for k = 0, 3 do

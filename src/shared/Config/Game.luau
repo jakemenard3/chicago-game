@@ -30,6 +30,7 @@ return {
 	CanFuel = 60,
 	GasRespawn = 45,
 	OobTime = 2,
+	Minimap = false, -- placeholder minimap (src/client/Minimap.luau) draws far too large; off until it is fixed and Jake has seen a sketch
 	Billboards = {
 		"CORN", "NEXT EXIT: NEVER", "WORLD'S 4TH LARGEST BALL OF TWINE", "FIREWORKS! (CLOSED)", "CHEESE CURDS 212 MI",
 		"THE TORNADO IS BEHIND YOU", "ANTIQUES & BAIT", "INJURED? CALL DALE", "LAST GAS WAS BACK THERE",

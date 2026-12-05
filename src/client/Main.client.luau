@@ -245,7 +245,7 @@ end)
 
 -- minimap (optional module)
 local mmod = script.Parent:FindFirstChild("Minimap")
-if mmod then
+if mmod and cfg.Minimap then
 	local ok, err = pcall(function()
 		require(mmod).start(map, cfg, Map)
 	end)
