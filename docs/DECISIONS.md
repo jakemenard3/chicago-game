@@ -13,6 +13,9 @@
 - D-8 (Jake, 2026-12-04 17:34): map sketch SK-1 approved ("Rest is SKP"): "Lake East and slightly traversable too. Yes 3 highways with interhchanges as well. Some will act as tollways to each other."
 - D-9 (Jake, 2026-12-04 17:34): "Interaction layers look good." The seven layers: places, vehicles, people, reactions, jobs, memory, world events.
 
+- D-10 (Jake, 2026-12-04 17:50): "City is much too uniform but I know it is just a first draft... the city does look kind of cool with the different height skyscrapers." "Keep road names funnier." "Yes real ramps and bridges and land changes later."
+- D-11 (Jake, 2026-12-04 17:50-17:54): a dozen agents building in parallel while the lead merges; "You can use other fable agents as well."
+
 ## Decided by the lead (Jake can overrule)
 - L-1: Out of bounds = hazard stripes on the ground past the corn; stay there 2 s and a tornado spawns on you (from the meme that started the project).
 - L-2: Wagon is an arcade slider (LinearVelocity + AngularVelocity), not a suspension car: stable on phones, cheap, physics comedy comes from what it hits.
@@ -21,9 +24,11 @@
 - L-5: Tollways: the ring (Cob Loop Tollway) and the diagonal (Husk Tollway) carry toll gantries; Kernel Expy (east-west) and Tassel Expy (north-south) are free. Tolls show "FREE TODAY" until money exists.
 - L-6: Lake: drivable shallows and a pier out to the buoy line (1,000 studs); past the buoys a waterspout takes you, same rule as the map edge.
 - L-7: The always-behind-you tornado chase is off in the open world. It returns as an event or job (layer 7), not constant pressure. Out of gas = crawl on fumes, never stuck.
-- L-8: Road and place names are the lead's placeholders (corn themed); Jake can rename.
+- L-8: Road names are Chicago puns: Eisenshower Expy (east-west), Dan Cryin' Expy (north-south), Stevensdaughter Tollway (diagonal), Try-State Tollway (ring), Lake Sure Drive. Jake can rename.
+- L-9: Space only lets you out of the wagon when it is nearly stopped; an empty wagon brakes to a stop (server takes it back).
+- L-10: Each world piece and system is its own optional module (src/server/Gen/*, Traffic, Civilians, Storms, Economy); Main loads each with pcall so one broken module never stops the game.
+- L-11: Minimap module exists but is switched off (`cfg.Minimap = false`): it draws far too large. Needs a fix and a sketch for Jake.
 
 ## Open
 - O-3: City size and first district.
-- O-4: Corn look (reads as a flat hedge slab). Needs a look pass before Jake judges it.
 - O-5: Minimap / HUD for the open world: needs a sketch first.
